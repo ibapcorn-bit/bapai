@@ -1,0 +1,159 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+    --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    background-color: #06070a;
+    color: #e2e8f0;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  code, pre, .font-mono {
+    font-family: var(--font-mono);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.terminal-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+/* Subtle dark scrollbars */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.22);
+  border-radius: 0px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.4);
+}
+
+/* Subtle high-tech telemetry log glitch & scanline effects */
+@keyframes telemetryGlitchIn {
+  0% {
+    opacity: 0.25;
+    transform: translateX(-3px) skewX(-2deg);
+    text-shadow: -1.5px 0 rgba(34, 211, 238, 0.85), 1.5px 0 rgba(236, 72, 153, 0.85);
+  }
+  35% {
+    opacity: 0.95;
+    transform: translateX(2px) skewX(1.2deg);
+    text-shadow: 1.5px 0 rgba(16, 185, 129, 0.75), -1px 0 rgba(245, 158, 11, 0.75);
+  }
+  70% {
+    opacity: 0.85;
+    transform: translateX(-0.75px);
+    text-shadow: -0.75px 0 rgba(34, 211, 238, 0.45), 0.75px 0 rgba(236, 72, 153, 0.45);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) skewX(0deg);
+    text-shadow: none;
+  }
+}
+
+@keyframes telemetryGlitchPulse {
+  0%,
+  88%,
+  100% {
+    transform: translateX(0) skewX(0deg);
+    text-shadow: none;
+    opacity: 1;
+  }
+  91% {
+    transform: translateX(-1.5px) skewX(-1.5deg);
+    text-shadow: -1.25px 0 rgba(34, 211, 238, 0.8), 1.25px 0 rgba(236, 72, 153, 0.8);
+    opacity: 0.92;
+  }
+  94% {
+    transform: translateX(1.5px) skewX(1deg);
+    text-shadow: 1px 0 rgba(16, 185, 129, 0.75), -1px 0 rgba(244, 63, 94, 0.75);
+    opacity: 0.88;
+  }
+  97% {
+    transform: translateX(-0.5px);
+    text-shadow: none;
+    opacity: 1;
+  }
+}
+
+@keyframes telemetryMetricFlicker {
+  0%,
+  82%,
+  100% {
+    opacity: 1;
+    filter: brightness(1);
+  }
+  86% {
+    opacity: 0.72;
+    filter: brightness(1.35);
+  }
+  92% {
+    opacity: 0.98;
+    filter: brightness(1.15);
+  }
+}
+
+.telemetry-scanlines {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.024) 0px,
+    rgba(255, 255, 255, 0.024) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+.telemetry-glitch-entry {
+  animation: telemetryGlitchIn 180ms steps(3, end) 1;
+  will-change: transform, opacity;
+}
+
+.telemetry-glitch-active {
+  animation:
+    telemetryGlitchIn 170ms steps(3, end) 1,
+    telemetryGlitchPulse 1.8s linear infinite;
+  will-change: transform, opacity;
+}
+
+.telemetry-glitch-metric {
+  animation: telemetryMetricFlicker 1.4s steps(2, end) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .telemetry-glitch-entry,
+  .telemetry-glitch-active,
+  .telemetry-glitch-metric {
+    animation: none !important;
+    transform: none !important;
+    text-shadow: none !important;
+  }
+}
+

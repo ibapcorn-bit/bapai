@@ -1,0 +1,6 @@
+{
+  "name": "Lumina AI Studio",
+  "description": "A multi-turn Gemini AI chat and content intelligence workspace with role personas, multimodal attachments, and structured analysis.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
