@@ -7,9 +7,17 @@ interface RoleSelectorProps {
   selectedRole: RoleId;
   accent: AccentId;
   onSelect: (roleId: RoleId) => void;
+  align?: 'left' | 'right';
+  fullWidth?: boolean;
 }
 
-export function RoleSelector({ selectedRole, accent, onSelect }: RoleSelectorProps) {
+export function RoleSelector({
+  selectedRole,
+  accent,
+  onSelect,
+  align = 'right',
+  fullWidth = false,
+}: RoleSelectorProps) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const current = getRoleById(selectedRole);
@@ -33,12 +41,12 @@ export function RoleSelector({ selectedRole, accent, onSelect }: RoleSelectorPro
   }, []);
 
   return (
-    <div ref={containerRef} className="relative">
+    <div ref={containerRef} className={`relative ${fullWidth ? 'w-full' : ''}`}>
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
         title={`Role: ${current.name}`}
-        className="inline-flex items-center gap-1.5 px-2 py-1 border border-white/[0.14] bg-[#040507] hover:border-white/30 text-[11px] font-mono text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+        className={`${fullWidth ? 'w-full justify-between' : ''} inline-flex items-center gap-1.5 px-2 py-1.5 sm:py-1 border border-white/[0.14] bg-[#040507] hover:border-white/30 text-[11px] font-mono text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer`}
       >
         <span className="text-slate-500 hidden xl:inline">Role</span>
         <span className="text-slate-600 hidden xl:inline">/</span>
@@ -47,12 +55,16 @@ export function RoleSelector({ selectedRole, accent, onSelect }: RoleSelectorPro
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-1 w-72 border border-white/15 bg-[#040507] shadow-2xl z-50 overflow-hidden">
+        <div
+          className={`fixed inset-x-3 top-12 sm:absolute sm:inset-x-auto sm:top-auto ${
+            align === 'left' ? 'sm:left-0' : 'sm:right-0'
+          } sm:mt-1 sm:w-72 border border-white/15 bg-[#040507] shadow-2xl z-50 overflow-hidden`}
+        >
           <div className="px-3 py-2 border-b border-white/10 font-mono text-[10.5px] text-slate-400 flex items-center justify-between">
             <span>Operator Persona</span>
             <span>System Prompt</span>
           </div>
-          <div className="p-1.5 space-y-1">
+          <div className="max-h-[70dvh] sm:max-h-96 overflow-y-auto p-1.5 space-y-1">
             {ASSISTANT_ROLES.map((role) => {
               const active = role.id === selectedRole;
               return (
@@ -63,7 +75,7 @@ export function RoleSelector({ selectedRole, accent, onSelect }: RoleSelectorPro
                     onSelect(role.id);
                     setOpen(false);
                   }}
-                  className={`w-full flex items-start justify-between gap-2 px-2.5 py-1.5 text-left transition-colors cursor-pointer ${
+                  className={`w-full flex items-start justify-between gap-2 px-2.5 py-2.5 sm:py-1.5 text-left transition-colors cursor-pointer ${
                     active ? 'bg-white/[0.08] text-white' : 'text-slate-300 hover:bg-white/[0.04]'
                   }`}
                 >
@@ -130,7 +142,7 @@ export function ThreadSelector({
         type="button"
         onClick={() => setOpen((o) => !o)}
         title="Manage chat sessions"
-        className="inline-flex items-center gap-1.5 px-2 py-1 border border-white/[0.14] bg-[#040507] hover:border-white/30 text-[11px] font-mono text-slate-300 hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+        className="inline-flex items-center gap-1.5 px-2 py-1.5 sm:py-1 border border-white/[0.14] bg-[#040507] hover:border-white/30 text-[11px] font-mono text-slate-300 hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
       >
         <MessageSquare className="w-3 h-3" style={{ color: palette.hex }} />
         <span className="tabular-nums">{conversations.length}</span>
@@ -138,7 +150,7 @@ export function ThreadSelector({
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-1 w-72 border border-white/15 bg-[#040507] shadow-2xl z-50 overflow-hidden">
+        <div className="fixed inset-x-3 top-12 sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-1 sm:w-72 border border-white/15 bg-[#040507] shadow-2xl z-50 overflow-hidden">
           <div className="px-3 py-2 border-b border-white/10 font-mono text-[10.5px] text-slate-400 flex items-center justify-between">
             <span>Saved Threads</span>
             <button
@@ -147,7 +159,7 @@ export function ThreadSelector({
                 onNewThread();
                 setOpen(false);
               }}
-              className="inline-flex items-center gap-1 text-white hover:underline cursor-pointer"
+              className="inline-flex items-center gap-1 text-white hover:underline cursor-pointer py-0.5 px-1"
               style={{ color: palette.hex }}
             >
               <Plus className="w-3 h-3" />
@@ -155,13 +167,13 @@ export function ThreadSelector({
             </button>
           </div>
 
-          <div className="max-h-72 overflow-y-auto p-1.5 space-y-1">
+          <div className="max-h-[65dvh] sm:max-h-72 overflow-y-auto p-1.5 space-y-1">
             {conversations.map((conv) => {
               const active = conv.id === activeId;
               return (
                 <div
                   key={conv.id}
-                  className={`flex items-center justify-between gap-1 px-2 py-1.5 transition-colors ${
+                  className={`flex items-center justify-between gap-1 px-2 py-2 sm:py-1.5 transition-colors ${
                     active ? 'bg-white/[0.08] text-white' : 'text-slate-300 hover:bg-white/[0.04]'
                   }`}
                 >
@@ -185,9 +197,9 @@ export function ThreadSelector({
                       onDeleteThread(conv.id);
                     }}
                     aria-label={`Delete ${conv.title}`}
-                    className="p-1 text-slate-500 hover:text-rose-400 cursor-pointer shrink-0"
+                    className="p-2 sm:p-1 text-slate-500 hover:text-rose-400 cursor-pointer shrink-0"
                   >
-                    <Trash2 className="w-3 h-3" />
+                    <Trash2 className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
                   </button>
                 </div>
               );

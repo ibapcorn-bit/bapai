@@ -72,23 +72,40 @@ export interface Conversation {
 }
 
 export type AccentId = 'amber' | 'magenta' | 'emerald' | 'silver' | 'cyan';
+export type StageEngine = 'ops' | 'brain3d';
 export type VisualMode =
+  | 'live'
+  | 'agents'
+  | 'skills'
+  | 'terrain'
+  | 'knot'
+  | 'field'
+  | 'signals'
+  | 'routes'
+  | 'rings'
+  | 'gyroid'
+  | 'graph'
+  | 'hopf'
+  | 'cost';
+export type Brain3DMode =
   | 'pipeline'
   | 'vortex'
+  | 'terrain'
+  | 'brain'
+  | 'neural'
   | 'skillgraph'
   | 'ember'
-  | 'brain'
-  | 'terrain'
-  | 'neural'
   | 'gyroid'
   | 'hyperboloid'
   | 'hopf';
-export type CanvasSplit = 'split' | 'backdrop' | 'compact';
+export type CanvasSplit = 'split' | 'full' | 'backdrop' | 'compact';
 export type DensityLevel = 'low' | 'medium' | 'high';
 
 export interface StudioSettings {
   accent: AccentId;
+  stageEngine: StageEngine;
   visualMode: VisualMode;
+  brain3dMode: Brain3DMode;
   canvasSplit: CanvasSplit;
   particleDensity: DensityLevel;
   lightTheme: boolean;
@@ -96,6 +113,7 @@ export interface StudioSettings {
   fontSize: 'sm' | 'md' | 'lg';
   customSystemPrompt: string;
   brandTitle: string;
+  mainAiName: string;
 }
 
 export type IntelligenceAction = 'summarize' | 'critique' | 'rewrite' | 'extract';
@@ -120,3 +138,19 @@ export interface ProviderStatus {
   openai: boolean;
   anthropic: boolean;
 }
+
+export interface PeerInfo {
+  clientId: string;
+  handle: string;
+  joinedAt: number;
+}
+
+export interface PeerMessage {
+  id: string;
+  room: string;
+  senderId: string;
+  senderHandle: string;
+  text: string;
+  createdAt: number;
+}
+

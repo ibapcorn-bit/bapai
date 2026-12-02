@@ -112,14 +112,14 @@ export function IntelligencePanel({
   };
 
   return (
-    <section className="w-full lg:w-[390px] xl:w-[420px] h-full flex flex-col border-l border-white/10 bg-[#080A0E] shrink-0">
+    <section className="w-full sm:w-[400px] xl:w-[420px] h-full flex flex-col border-l border-white/10 bg-[#080A0E] shrink-0">
       {/* Header Tabs */}
-      <div className="px-3.5 py-2.5 border-b border-white/10 flex items-center justify-between gap-2">
+      <div className="px-3.5 py-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] border-b border-white/10 flex items-center justify-between gap-2">
         <div className="flex items-center gap-1 p-0.5 border border-white/10 bg-[#050608]">
           <button
             type="button"
             onClick={() => onTabChange('intelligence')}
-            className={`px-3 py-1 font-mono text-[11px] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`px-3 py-1.5 sm:py-1 font-mono text-[11px] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               activeTab === 'intelligence'
                 ? 'bg-white/15 text-white'
                 : 'text-slate-400 hover:text-slate-200'
@@ -130,7 +130,7 @@ export function IntelligencePanel({
           <button
             type="button"
             onClick={() => onTabChange('customize')}
-            className={`px-3 py-1 font-mono text-[11px] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`px-3 py-1.5 sm:py-1 font-mono text-[11px] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               activeTab === 'customize'
                 ? 'bg-white/15 text-white'
                 : 'text-slate-400 hover:text-slate-200'
@@ -144,7 +144,7 @@ export function IntelligencePanel({
           type="button"
           onClick={onClose}
           aria-label="Close inspector panel"
-          className="p-1.5 text-slate-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+          className="min-h-[36px] min-w-[36px] flex items-center justify-center p-1.5 text-slate-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
         >
           <X className="w-4 h-4" />
         </button>
@@ -177,15 +177,15 @@ export function IntelligencePanel({
             </div>
 
             {action === 'rewrite' && (
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
                 <span className="font-mono text-[11px] text-slate-400 shrink-0">Tone</span>
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1 flex-wrap">
                   {TONES.map((t) => (
                     <button
                       key={t.id}
                       type="button"
                       onClick={() => setTone(t.id)}
-                      className={`px-2 py-1 font-mono text-[11px] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      className={`px-2 py-1.5 sm:py-1 font-mono text-[11px] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                         tone === t.id
                           ? 'bg-white/20 text-white'
                           : 'bg-[#050608] border border-white/10 text-slate-400 hover:text-slate-200'
@@ -224,9 +224,9 @@ export function IntelligencePanel({
                     void runAnalysis();
                   }
                 }}
-                rows={5}
+                rows={4}
                 placeholder="Paste notes, code, or click 'Pull Last Reply' to inspect..."
-                className="w-full border border-white/10 bg-[#050608] px-3 py-2 font-mono text-xs text-slate-200 placeholder:text-slate-600 focus:outline-none focus:border-white/25 resize-y"
+                className="w-full border border-white/10 bg-[#050608] px-3 py-2 font-mono text-[16px] sm:text-xs text-slate-200 placeholder:text-slate-600 focus:outline-none focus:border-white/25 resize-y"
               />
             </div>
 

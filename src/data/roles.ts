@@ -202,15 +202,18 @@ export const DEFAULT_CONTEXT_MODULES: ContextModule[] = [
 ];
 
 export const DEFAULT_STUDIO_SETTINGS: StudioSettings = {
-  accent: 'magenta',
-  visualMode: 'pipeline',
+  accent: 'cyan',
+  stageEngine: 'ops',
+  visualMode: 'live',
+  brain3dMode: 'pipeline',
   canvasSplit: 'split',
   particleDensity: 'high',
   lightTheme: false,
   showGrid: true,
   fontSize: 'md',
   customSystemPrompt: '',
-  brandTitle: 'SECOND BRAIN',
+  brandTitle: 'AI / OPS',
+  mainAiName: 'OMNI·AI',
 };
 
 export const ACCENT_PALETTES = {

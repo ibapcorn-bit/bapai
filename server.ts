@@ -1,8 +1,10 @@
 import 'dotenv/config';
+import http from 'http';
 import express, { Request, Response } from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createServer as createViteServer } from 'vite';
+import { WebSocketServer, WebSocket } from 'ws';
 import { GoogleGenAI, ThinkingLevel, Type, type Content, type Part } from '@google/genai';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -220,8 +222,10 @@ async function streamOpenAI(
   ];
 
   const abortController = new AbortController();
-  const handleClose = () => abortController.abort();
-  req.on('close', handleClose);
+  const handleClose = () => {
+    if (!res.writableFinished) abortController.abort();
+  };
+  res.on('close', handleClose);
 
   try {
     const upstream = await fetch('https://api.openai.com/v1/chat/completions', {
@@ -280,7 +284,7 @@ async function streamOpenAI(
       res.end();
     }
   } finally {
-    req.off('close', handleClose);
+    res.off('close', handleClose);
   }
 }
 
@@ -343,8 +347,10 @@ async function streamAnthropic(
   });
 
   const abortController = new AbortController();
-  const handleClose = () => abortController.abort();
-  req.on('close', handleClose);
+  const handleClose = () => {
+    if (!res.writableFinished) abortController.abort();
+  };
+  res.on('close', handleClose);
 
   try {
     const upstream = await fetch('https://api.anthropic.com/v1/messages', {
@@ -404,7 +410,7 @@ async function streamAnthropic(
       res.end();
     }
   } finally {
-    req.off('close', handleClose);
+    res.off('close', handleClose);
   }
 }
 
@@ -427,9 +433,9 @@ async function startServer() {
   app.post('/api/chat/stream', async (req: Request, res: Response) => {
     let clientClosed = false;
     const onClose = () => {
-      clientClosed = true;
+      if (!res.writableFinished) clientClosed = true;
     };
-    req.on('close', onClose);
+    res.on('close', onClose);
 
     try {
       const { messages, systemInstruction, model: requestedModel } = req.body as {
@@ -528,7 +534,7 @@ async function startServer() {
         res.end();
       }
     } finally {
-      req.off('close', onClose);
+      res.off('close', onClose);
     }
   });
 
@@ -704,9 +710,289 @@ async function startServer() {
     }
   });
 
+  const httpServer = http.createServer(app);
+  const wss = new WebSocketServer({ noServer: true });
+
+  interface ServerPeerInfo {
+    clientId: string;
+    handle: string;
+    joinedAt: number;
+  }
+
+  interface ServerPeerMessage {
+    id: string;
+    room: string;
+    senderId: string;
+    senderHandle: string;
+    text: string;
+    createdAt: number;
+  }
+
+  interface SocketSession {
+    room: string;
+    clientId: string;
+    handle: string;
+    joinedAt: number;
+  }
+
+  const MAX_MESSAGES_PER_ROOM = 200;
+  const MAX_ROOMS = 100;
+  const roomMessages = new Map<string, ServerPeerMessage[]>();
+  const roomPeers = new Map<string, Map<WebSocket, SocketSession>>();
+
+  const sanitizeRoomId = (raw: unknown): string => {
+    if (typeof raw !== 'string') return 'ops-main';
+    const cleaned = raw
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 32);
+    return cleaned || 'ops-main';
+  };
+
+  const sanitizeHandle = (raw: unknown): string => {
+    if (typeof raw !== 'string') return 'OPERATOR';
+    const cleaned = raw.replace(/[\r\n\t]+/g, ' ').trim().slice(0, 24);
+    return cleaned || 'OPERATOR';
+  };
+
+  const sanitizeId = (raw: unknown, fallbackPrefix: string): string => {
+    if (typeof raw !== 'string') return `${fallbackPrefix}-${Date.now()}`;
+    const cleaned = raw.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
+    return cleaned || `${fallbackPrefix}-${Date.now()}`;
+  };
+
+  const getRoomPeerList = (room: string): ServerPeerInfo[] => {
+    const map = roomPeers.get(room);
+    if (!map) return [];
+    const byClient = new Map<string, ServerPeerInfo>();
+    for (const s of map.values()) {
+      byClient.set(s.clientId, {
+        clientId: s.clientId,
+        handle: s.handle,
+        joinedAt: s.joinedAt,
+      });
+    }
+    return Array.from(byClient.values());
+  };
+
+  const broadcastToRoom = (room: string, payload: unknown, excludeWs?: WebSocket) => {
+    const map = roomPeers.get(room);
+    if (!map) return;
+    const raw = JSON.stringify(payload);
+    for (const peerWs of map.keys()) {
+      if (peerWs === excludeWs) continue;
+      if (peerWs.readyState === WebSocket.OPEN) {
+        peerWs.send(raw);
+      }
+    }
+  };
+
+  const leaveCurrentRoom = (ws: WebSocket, current: SocketSession | null) => {
+    if (!current) return;
+    const peersMap = roomPeers.get(current.room);
+    if (!peersMap) return;
+    peersMap.delete(ws);
+    broadcastToRoom(current.room, {
+      type: 'typing:update',
+      room: current.room,
+      clientId: current.clientId,
+      handle: current.handle,
+      isTyping: false,
+    });
+    if (peersMap.size === 0) {
+      roomPeers.delete(current.room);
+    } else {
+      broadcastToRoom(current.room, {
+        type: 'presence:update',
+        room: current.room,
+        peers: getRoomPeerList(current.room),
+      });
+    }
+  };
+
+  wss.on('connection', (ws: WebSocket) => {
+    let session: SocketSession | null = null;
+
+    ws.on('message', (rawBuf) => {
+      let msg: Record<string, unknown>;
+      try {
+        const str = typeof rawBuf === 'string' ? rawBuf : rawBuf.toString('utf-8');
+        if (str.length > 16384) return;
+        const parsed = JSON.parse(str);
+        if (!parsed || typeof parsed !== 'object') return;
+        msg = parsed as Record<string, unknown>;
+      } catch {
+        return;
+      }
+
+      const type = msg.type;
+      if (type === 'ping') {
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'pong' }));
+        }
+        return;
+      }
+
+      if (type === 'room:join') {
+        const nextRoom = sanitizeRoomId(msg.room);
+        const clientId = sanitizeId(msg.clientId, 'op');
+        const handle = sanitizeHandle(msg.handle);
+
+        if (session && session.room !== nextRoom) {
+          leaveCurrentRoom(ws, session);
+        }
+
+        if (!roomMessages.has(nextRoom)) {
+          if (roomMessages.size >= MAX_ROOMS) {
+            const oldestKey = roomMessages.keys().next().value;
+            if (oldestKey && !roomPeers.has(oldestKey)) {
+              roomMessages.delete(oldestKey);
+            }
+          }
+          roomMessages.set(nextRoom, []);
+        }
+
+        let peersMap = roomPeers.get(nextRoom);
+        if (!peersMap) {
+          peersMap = new Map();
+          roomPeers.set(nextRoom, peersMap);
+        }
+
+        session = {
+          room: nextRoom,
+          clientId,
+          handle,
+          joinedAt: Date.now(),
+        };
+        peersMap.set(ws, session);
+
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(
+            JSON.stringify({
+              type: 'room:init',
+              room: nextRoom,
+              messages: roomMessages.get(nextRoom) || [],
+              peers: getRoomPeerList(nextRoom),
+            })
+          );
+        }
+
+        broadcastToRoom(
+          nextRoom,
+          {
+            type: 'presence:update',
+            room: nextRoom,
+            peers: getRoomPeerList(nextRoom),
+          },
+          ws
+        );
+        return;
+      }
+
+      if (!session) return;
+
+      if (type === 'handle:update') {
+        session.handle = sanitizeHandle(msg.handle);
+        broadcastToRoom(session.room, {
+          type: 'presence:update',
+          room: session.room,
+          peers: getRoomPeerList(session.room),
+        });
+        return;
+      }
+
+      if (type === 'typing:set') {
+        broadcastToRoom(
+          session.room,
+          {
+            type: 'typing:update',
+            room: session.room,
+            clientId: session.clientId,
+            handle: session.handle,
+            isTyping: Boolean(msg.isTyping),
+          },
+          ws
+        );
+        return;
+      }
+
+      if (type === 'chat:send') {
+        const rawText = typeof msg.text === 'string' ? msg.text.trim() : '';
+        if (!rawText) return;
+        const text = rawText.slice(0, 2000);
+        const id = sanitizeId(msg.id, 'msg');
+
+        let history = roomMessages.get(session.room);
+        if (!history) {
+          history = [];
+          roomMessages.set(session.room, history);
+        }
+
+        const existing = history.find((item) => item.id === id);
+        if (existing) {
+          if (ws.readyState === WebSocket.OPEN) {
+            ws.send(
+              JSON.stringify({
+                type: 'chat:message',
+                room: session.room,
+                message: existing,
+              })
+            );
+          }
+          return;
+        }
+
+        const outbound: ServerPeerMessage = {
+          id,
+          room: session.room,
+          senderId: session.clientId,
+          senderHandle: session.handle,
+          text,
+          createdAt: Date.now(),
+        };
+
+        history.push(outbound);
+        if (history.length > MAX_MESSAGES_PER_ROOM) {
+          history.splice(0, history.length - MAX_MESSAGES_PER_ROOM);
+        }
+
+        broadcastToRoom(session.room, {
+          type: 'chat:message',
+          room: session.room,
+          message: outbound,
+        });
+      }
+    });
+
+    ws.on('close', () => {
+      leaveCurrentRoom(ws, session);
+      session = null;
+    });
+
+    ws.on('error', () => {
+      leaveCurrentRoom(ws, session);
+      session = null;
+    });
+  });
+
+  httpServer.on('upgrade', (req, socket, head) => {
+    try {
+      const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+      if (url.pathname === '/ws/comms') {
+        wss.handleUpgrade(req, socket, head, (ws) => {
+          wss.emit('connection', ws, req);
+        });
+      }
+    } catch {
+      socket.destroy();
+    }
+  });
+
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: { middlewareMode: true, hmr: false },
       appType: 'spa',
     });
     app.use(vite.middlewares);
@@ -717,7 +1003,7 @@ async function startServer() {
     });
   }
 
-  app.listen(port, '0.0.0.0', () => {
+  httpServer.listen(port, '0.0.0.0', () => {
     console.log(`Server listening on http://localhost:${port}`);
   });
 }

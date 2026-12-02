@@ -49,21 +49,23 @@ export function ModelSelector({
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="inline-flex items-center gap-2 px-2.5 py-1 border border-white/[0.14] bg-[#040507] hover:border-white/30 text-[11px] font-mono text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+        className="inline-flex items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 py-1.5 sm:py-1 border border-white/[0.14] bg-[#040507] hover:border-white/30 text-[11px] font-mono text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
       >
-        <span className="text-slate-400">{current.providerLabel}</span>
-        <span aria-hidden="true" className="text-slate-600">/</span>
-        <span style={{ color: palette.hex }}>{current.shortLabel}</span>
-        <ChevronDown className="w-3 h-3 text-slate-400" />
+        <span className="text-slate-400 hidden sm:inline">{current.providerLabel}</span>
+        <span aria-hidden="true" className="text-slate-600 hidden sm:inline">/</span>
+        <span className="truncate max-w-[115px] sm:max-w-none" style={{ color: palette.hex }}>
+          {current.shortLabel}
+        </span>
+        <ChevronDown className="w-3 h-3 text-slate-400 shrink-0" />
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-1 w-80 border border-white/15 bg-[#040507] shadow-2xl z-50 overflow-hidden">
+        <div className="fixed inset-x-3 top-12 sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-1 sm:w-80 border border-white/15 bg-[#040507] shadow-2xl z-50 overflow-hidden">
           <div className="px-3 py-2 border-b border-white/10 font-mono text-[10.5px] text-slate-400 flex items-center justify-between">
             <span>Select Active Model</span>
             <span>Multi-Provider</span>
           </div>
-          <div className="max-h-96 overflow-y-auto p-1.5 space-y-2">
+          <div className="max-h-[70dvh] sm:max-h-96 overflow-y-auto p-1.5 space-y-2">
             {groups.map((grp) => {
               const items = MODEL_OPTIONS.filter((m) => m.provider === grp.provider);
               const available = providerStatus[grp.provider];
@@ -84,7 +86,7 @@ export function ModelSelector({
                           onSelect(opt.id);
                           setOpen(false);
                         }}
-                        className={`w-full flex items-start justify-between gap-2 px-2.5 py-1.5 text-left transition-colors cursor-pointer ${
+                        className={`w-full flex items-start justify-between gap-2 px-2.5 py-2.5 sm:py-1.5 text-left transition-colors cursor-pointer ${
                           active
                             ? 'bg-white/[0.08] text-white'
                             : 'text-slate-300 hover:bg-white/[0.04]'

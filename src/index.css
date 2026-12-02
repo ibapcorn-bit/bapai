@@ -12,6 +12,8 @@
     font-family: var(--font-sans);
     background-color: #06070a;
     color: #e2e8f0;
+    overscroll-behavior-y: contain;
+    -webkit-tap-highlight-color: transparent;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -23,6 +25,15 @@
   code, pre, .font-mono {
     font-family: var(--font-mono);
   }
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 .tabular-nums {
@@ -147,13 +158,26 @@
   animation: telemetryMetricFlicker 1.4s steps(2, end) infinite;
 }
 
+@keyframes aiOpsMarquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.ai-ops-tick {
+  display: inline-block;
+  animation: aiOpsMarquee 40s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .telemetry-glitch-entry,
   .telemetry-glitch-active,
-  .telemetry-glitch-metric {
+  .telemetry-glitch-metric,
+  .ai-ops-tick {
     animation: none !important;
     transform: none !important;
     text-shadow: none !important;
   }
 }
+
 
